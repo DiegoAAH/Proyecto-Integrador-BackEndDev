@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>TrackOrder · demo</title>
+  <style>
+    :root { --tinta: #1d2433; --gris: #6b7280; --linea: #e5e7eb; --fondo: #f6f7f9; --acento: #0f766e; --rojo: #b91c1c; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--tinta); background: var(--fondo); }
+    header { display: flex; align-items: center; justify-content: space-between; padding: 14px 24px; background: #fff; border-bottom: 1px solid var(--linea); }
+    header h1 { margin: 0; font-size: 18px; } header h1 span { color: var(--acento); }
+    main { display: grid; grid-template-columns: 1fr 360px; gap: 20px; padding: 20px 24px; max-width: 1200px; margin: 0 auto; }
+    section { background: #fff; border: 1px solid var(--linea); border-radius: 10px; padding: 16px 18px; margin-bottom: 20px; }
+    h2 { font-size: 15px; margin: 0 0 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--gris); }
+    input, select, button { font: inherit; padding: 7px 10px; border: 1px solid var(--linea); border-radius: 6px; }
+    button { background: var(--acento); color: #fff; border-color: var(--acento); cursor: pointer; }
+    button.sec { background: #fff; color: var(--tinta); border-color: var(--linea); }
+    button.peligro { background: #fff; color: var(--rojo); border-color: #fecaca; }
+    .fila { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .pedido { border-top: 1px solid var(--linea); padding: 10px 0; }
+    .pedido:first-of-type { border-top: 0; }
+    .estado { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; background: #ecfdf5; color: var(--acento); }
+    .muted { color: var(--gris); font-size: 13px; }
+    #log { font: 12px/1.5 ui-monospace, Consolas, monospace; max-height: 70vh; overflow: auto; margin: 0; }
+    #log div { border-bottom: 1px dashed var(--linea); padding: 4px 0; word-break: break-all; }
+    #error { color: var(--rojo); min-height: 1.4em; }
+    @media (max-width: 860px) { main { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Track<span>Order</span> · demo de la API</h1>
+    <div id="sesion" class="muted">Sin sesión</div>
+  </header>
+  <main>
+    <div>
+      <section id="acceso">
+        <h2>Iniciar sesión</h2>
+        <form id="formLogin" class="fila">
+          <input id="email" type="email" placeholder="email" value="cliente@trackorder.local" required />
+          <input id="password" type="password" placeholder="contraseña" value="Demo12345" required />
+          <button>Entrar</button>
+        </form>
+        <p class="muted">Cuentas de <code>npm run seed</code>: cliente@, vendedor@ y repartidor@trackorder.local (Demo12345).</p>
+        <div id="googleBtn"></div>
+        <p id="googleAviso" class="muted"></p>
+      </section>
+
+      <section id="catalogo" hidden>
+        <h2>Catálogo</h2>
+        <div class="fila"><select id="tiendas"></select></div>
+        <div id="productos"></div>
+        <div class="fila" style="margin-top:10px">
+          <input id="direccion" placeholder="Dirección de entrega" value="Av. Vallarta 1234, Guadalajara" style="flex:1" />
+          <button id="btnPedir">Hacer pedido</button>
+        </div>
+      </section>
+
+      <section id="panelPedidos" hidden>
+        <h2>Pedidos <button class="sec" id="btnRecargar" style="float:right;padding:2px 8px">Recargar</button></h2>
+        <div id="pedidos" class="muted">Sin pedidos.</div>
+      </section>
+      <p id="error"></p>
+    </div>
+
+    <aside>
+      <section>
+        <h2>Tiempo real (Socket.IO)</h2>
+        <div id="log"><div class="muted">Inicia sesión para conectar a /tiempo-real.</div></div>
+      </section>
+    </aside>
+  </main>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <script>
+    const estado = { token: null, usuario: null, socket: null, repartidores: [] };
+    const $ = (id) => document.getElementById(id);
+
+    async function api(ruta, opciones = {}) {
+      const res = await fetch('/api' + ruta, {
+        ...opciones,
+        headers: { 'Content-Type': 'application/json', ...(estado.token && { Authorization: 'Bearer ' + estado.token }) },
+        body: opciones.body && JSON.stringify(opciones.body),
+      });
+      const datos = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(Array.isArray(datos.message) ? datos.message.join(', ') : datos.message || res.statusText);
+      return datos;
+    }
+    const mostrarError = (e) => ($('error').textContent = e ? e.message : '');
+    const dinero = (n) => n.toLocaleString('es-MX', { style: 'currency', currency: 'MXN' });
+
+    function registrar(nombre, datos) {
+      const linea = document.createElement('div');
+      linea.textContent = `${new Date().toLocaleTimeString()}  ${nombre}  ${JSON.stringify(datos)}`;
+      $('log').prepend(linea);
+    }
+
+    async function iniciarSesion({ accessToken, usuario }) {
+      estado.token = accessToken;
+      estado.usuario = usuario;
+      $('sesion').textContent = `${usuario.nombre} · ${usuario.rol}`;
+      $('acceso').hidden = true;
+      $('panelPedidos').hidden = false;
+      $('catalogo').hidden = usuario.rol !== 'cliente';
+      $('log').innerHTML = '';
+      conectarSocket();
+      if (usuario.rol === 'cliente') await cargarTiendas();
+      if (usuario.rol === 'vendedor' || usuario.rol === 'admin') estado.repartidores = await api('/usuarios?rol=repartidor');
+      await cargarPedidos();
+    }
+
+    function conectarSocket() {
+      estado.socket?.close();
+      estado.socket = io('/tiempo-real', { auth: { token: estado.token } });
+      estado.socket.on('conectado', (d) => registrar('conectado', d));
+      estado.socket.on('error', (d) => registrar('error', d));
+      for (const evento of ['pedido.creado', 'pedido.estado_cambiado', 'pedido.asignado', 'pedido.incidencia']) {
+        estado.socket.on(evento, (d) => { registrar(evento, d); cargarPedidos(); });
+      }
+    }
+
+    async function cargarTiendas() {
+      const tiendas = await api('/tiendas');
+      $('tiendas').innerHTML = tiendas.map((t) => `<option value="${t.id}">${t.nombre}</option>`).join('');
+      await cargarProductos();
+    }
+
+    async function cargarProductos() {
+      const id = $('tiendas').value;
+      if (!id) return;
+      const productos = await api(`/tiendas/${id}/productos`);
+      $('productos').innerHTML = productos.map((p) => `
+        <div class="fila pedido">
+          <input type="number" min="0" max="99" value="0" data-producto="${p.id}" style="width:70px" />
+          <span>${p.nombre}</span><span class="muted">${dinero(p.precio)}</span>
+        </div>`).join('');
+    }
+
+    async function hacerPedido() {
+      const items = [...document.querySelectorAll('[data-producto]')]
+        .map((i) => ({ productoId: i.dataset.producto, cantidad: Number(i.value) }))
+        .filter((i) => i.cantidad > 0);
+      await api('/pedidos', { method: 'POST', body: { tiendaId: $('tiendas').value, items, direccionEntrega: $('direccion').value } });
+      await cargarProductos();
+      await cargarPedidos();
+    }
+
+    async function cargarPedidos() {
+      const lista = await api('/pedidos');
+      if (!lista.length) return ($('pedidos').innerHTML = 'Sin pedidos.');
+      const detalles = await Promise.all(lista.map((p) => api(`/pedidos/${p.id}`)));
+      $('pedidos').innerHTML = detalles.map((p) => `
+        <div class="pedido">
+          <div class="fila"><strong>${p.tienda.nombre}</strong><span class="estado">${p.estado}</span>
+            <span>${dinero(p.total)}</span><span class="muted">${p.id.slice(0, 8)}</span></div>
+          <div class="muted">${p.detalles.map((d) => `${d.cantidad}× ${d.nombreProducto}`).join(', ')} · ${p.direccionEntrega}</div>
+          <div class="fila" style="margin-top:6px">
+            ${p.transicionesDisponibles.map((e) => `<button class="${e === 'cancelado' ? 'peligro' : ''}" data-mover="${p.id}" data-estado="${e}">${e}</button>`).join('')}
+            ${estado.repartidores.length && ['confirmado', 'en_preparacion', 'listo'].includes(p.estado) ? `
+              <select data-repartidor="${p.id}"><option value="">Asignar repartidor…</option>
+                ${estado.repartidores.map((r) => `<option value="${r.id}" ${r.id === p.repartidorId ? 'selected' : ''}>${r.nombre}</option>`).join('')}
+              </select>` : ''}
+          </div>
+        </div>`).join('');
+    }
+
+    document.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-mover]');
+      if (b) api(`/pedidos/${b.dataset.mover}/estado`, { method: 'PATCH', body: { estado: b.dataset.estado } }).then(cargarPedidos).catch(mostrarError);
+    });
+    document.addEventListener('change', (e) => {
+      const s = e.target.closest('[data-repartidor]');
+      if (s?.value) api(`/pedidos/${s.dataset.repartidor}/repartidor`, { method: 'PATCH', body: { repartidorId: s.value } }).then(cargarPedidos).catch(mostrarError);
+    });
+    $('formLogin').addEventListener('submit', (e) => {
+      e.preventDefault();
+      mostrarError();
+      api('/auth/login', { method: 'POST', body: { email: $('email').value, password: $('password').value } }).then(iniciarSesion).catch(mostrarError);
+    });
+    $('tiendas').addEventListener('change', () => cargarProductos().catch(mostrarError));
+    $('btnPedir').addEventListener('click', () => { mostrarError(); hacerPedido().catch(mostrarError); });
+    $('btnRecargar').addEventListener('click', () => cargarPedidos().catch(mostrarError));
+
+    // Botón de Google: el navegador obtiene un ID token y el backend lo verifica en POST /api/auth/google.
+    window.addEventListener('load', async () => {
+      const { clientId } = await api('/auth/google/config');
+      if (!clientId) return ($('googleAviso').textContent = 'Google no configurado: define GOOGLE_CLIENT_ID en .env');
+      const esperarGis = () => (window.google?.accounts ? Promise.resolve() : new Promise((r) => setTimeout(() => r(esperarGis()), 200)));
+      await esperarGis();
+      google.accounts.id.initialize({
+        client_id: clientId,
+        callback: ({ credential }) => api('/auth/google', { method: 'POST', body: { idToken: credential } }).then(iniciarSesion).catch(mostrarError),
+      });
+      google.accounts.id.renderButton($('googleBtn'), { theme: 'outline', size: 'large', text: 'signin_with', locale: 'es' });
+    });
+  </script>
+</body>
+</html>

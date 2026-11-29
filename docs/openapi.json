@@ -155,6 +155,44 @@
         ]
       }
     },
+    "/api/auth/google": {
+      "post": {
+        "operationId": "AuthController_loginConGoogle",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoogleLoginDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/google/config": {
+      "get": {
+        "operationId": "AuthController_configuracionGoogle",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "auth"
+        ]
+      }
+    },
     "/api/tiendas": {
       "get": {
         "operationId": "TiendasController_listar",
@@ -196,6 +234,25 @@
         ]
       }
     },
+    "/api/tiendas/mias": {
+      "get": {
+        "operationId": "TiendasController_mias",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "catálogo"
+        ]
+      }
+    },
     "/api/tiendas/{id}": {
       "get": {
         "operationId": "TiendasController_detalle",
@@ -215,6 +272,70 @@
             "description": ""
           }
         },
+        "tags": [
+          "catálogo"
+        ]
+      },
+      "patch": {
+        "operationId": "TiendasController_actualizar",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActualizarTiendaDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "catálogo"
+        ]
+      },
+      "delete": {
+        "operationId": "TiendasController_darDeBaja",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
         "tags": [
           "catálogo"
         ]
@@ -377,12 +498,828 @@
           "catálogo"
         ]
       }
+    },
+    "/api/productos/{id}/imagen": {
+      "post": {
+        "operationId": "ProductosController_subirImagen",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "imagen"
+                ],
+                "properties": {
+                  "imagen": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "catálogo"
+        ]
+      }
+    },
+    "/api/direcciones": {
+      "get": {
+        "operationId": "DireccionesController_listar",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "direcciones"
+        ]
+      },
+      "post": {
+        "operationId": "DireccionesController_crear",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CrearDireccionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "direcciones"
+        ]
+      }
+    },
+    "/api/direcciones/{id}": {
+      "get": {
+        "operationId": "DireccionesController_detalle",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "direcciones"
+        ]
+      },
+      "patch": {
+        "operationId": "DireccionesController_actualizar",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActualizarDireccionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "direcciones"
+        ]
+      },
+      "delete": {
+        "operationId": "DireccionesController_eliminar",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "direcciones"
+        ]
+      }
+    },
+    "/api/divisas/convertir": {
+      "get": {
+        "operationId": "DivisasController_convertir",
+        "parameters": [
+          {
+            "name": "a",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "USD"
+            }
+          },
+          {
+            "name": "de",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "MXN"
+            }
+          },
+          {
+            "name": "monto",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "example": 250,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "divisas"
+        ]
+      }
+    },
+    "/api/pedidos": {
+      "post": {
+        "operationId": "PedidosController_crear",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CrearPedidoDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "pedidos"
+        ]
+      },
+      "get": {
+        "operationId": "PedidosController_listar",
+        "parameters": [
+          {
+            "name": "activos",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "true",
+                "false"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "estado",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "pedidos"
+        ]
+      }
+    },
+    "/api/pedidos/{id}": {
+      "get": {
+        "operationId": "PedidosController_detalle",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "pedidos"
+        ]
+      }
+    },
+    "/api/pedidos/{id}/eventos": {
+      "get": {
+        "operationId": "PedidosController_eventos",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "pedidos"
+        ]
+      }
+    },
+    "/api/pedidos/{id}/total": {
+      "get": {
+        "operationId": "PedidosController_total",
+        "parameters": [
+          {
+            "name": "moneda",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "USD"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "pedidos"
+        ]
+      }
+    },
+    "/api/pedidos/{id}/estado": {
+      "patch": {
+        "operationId": "PedidosController_cambiarEstado",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CambiarEstadoDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "pedidos"
+        ]
+      }
+    },
+    "/api/pedidos/{id}/repartidor": {
+      "patch": {
+        "operationId": "PedidosController_asignarRepartidor",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AsignarRepartidorDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "pedidos"
+        ]
+      }
+    },
+    "/api/pedidos/{id}/incidencias": {
+      "post": {
+        "operationId": "PedidosController_reportarIncidencia",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CrearIncidenciaDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "pedidos"
+        ]
+      },
+      "get": {
+        "operationId": "PedidosController_incidenciasDelPedido",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "pedidos"
+        ]
+      }
+    },
+    "/api/incidencias": {
+      "get": {
+        "operationId": "IncidenciasController_listar",
+        "parameters": [
+          {
+            "name": "estado",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "abierta",
+                "resuelta"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "incidencias"
+        ]
+      }
+    },
+    "/api/incidencias/{id}": {
+      "get": {
+        "operationId": "IncidenciasController_detalle",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "incidencias"
+        ]
+      },
+      "patch": {
+        "operationId": "IncidenciasController_actualizar",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActualizarIncidenciaDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "incidencias"
+        ]
+      },
+      "delete": {
+        "operationId": "IncidenciasController_eliminar",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "incidencias"
+        ]
+      }
+    },
+    "/api/tiendas/{id}/resenas": {
+      "get": {
+        "operationId": "ResenasController_deTienda",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "reseñas"
+        ]
+      }
+    },
+    "/api/resenas": {
+      "post": {
+        "operationId": "ResenasController_crear",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CrearResenaDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "reseñas"
+        ]
+      }
+    },
+    "/api/resenas/mias": {
+      "get": {
+        "operationId": "ResenasController_mias",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "reseñas"
+        ]
+      }
+    },
+    "/api/resenas/{id}": {
+      "get": {
+        "operationId": "ResenasController_detalle",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "reseñas"
+        ]
+      },
+      "patch": {
+        "operationId": "ResenasController_actualizar",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActualizarResenaDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "reseñas"
+        ]
+      },
+      "delete": {
+        "operationId": "ResenasController_eliminar",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "reseñas"
+        ]
+      }
     }
   },
   "info": {
     "title": "TrackOrder API",
     "description": "API REST de gestión y seguimiento de pedidos en tiempo real",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "contact": {}
   },
   "tags": [],
@@ -453,6 +1390,18 @@
           "password"
         ]
       },
+      "GoogleLoginDto": {
+        "type": "object",
+        "properties": {
+          "idToken": {
+            "type": "string",
+            "description": "ID token (credential) que devuelve Google Identity Services"
+          }
+        },
+        "required": [
+          "idToken"
+        ]
+      },
       "CrearTiendaDto": {
         "type": "object",
         "properties": {
@@ -473,6 +1422,21 @@
         "required": [
           "nombre"
         ]
+      },
+      "ActualizarTiendaDto": {
+        "type": "object",
+        "properties": {
+          "nombre": {
+            "type": "string"
+          },
+          "descripcion": {
+            "type": "string"
+          },
+          "activa": {
+            "type": "boolean",
+            "description": "false da de baja la tienda (baja lógica)"
+          }
+        }
       },
       "CrearProductoDto": {
         "type": "object",
@@ -518,6 +1482,237 @@
           },
           "disponible": {
             "type": "boolean"
+          }
+        }
+      },
+      "CrearDireccionDto": {
+        "type": "object",
+        "properties": {
+          "alias": {
+            "type": "string",
+            "example": "Casa"
+          },
+          "calle": {
+            "type": "string",
+            "example": "Av. Vallarta 1234"
+          },
+          "colonia": {
+            "type": "string",
+            "example": "Arcos Vallarta"
+          },
+          "ciudad": {
+            "type": "string",
+            "example": "Guadalajara"
+          },
+          "codigoPostal": {
+            "type": "string",
+            "example": "44130",
+            "description": "5 dígitos"
+          },
+          "referencias": {
+            "type": "string",
+            "example": "Portón negro"
+          },
+          "principal": {
+            "type": "boolean",
+            "default": false
+          }
+        },
+        "required": [
+          "alias",
+          "calle",
+          "ciudad",
+          "codigoPostal"
+        ]
+      },
+      "ActualizarDireccionDto": {
+        "type": "object",
+        "properties": {
+          "alias": {
+            "type": "string",
+            "example": "Casa"
+          },
+          "calle": {
+            "type": "string",
+            "example": "Av. Vallarta 1234"
+          },
+          "colonia": {
+            "type": "string",
+            "example": "Arcos Vallarta"
+          },
+          "ciudad": {
+            "type": "string",
+            "example": "Guadalajara"
+          },
+          "codigoPostal": {
+            "type": "string",
+            "example": "44130",
+            "description": "5 dígitos"
+          },
+          "referencias": {
+            "type": "string",
+            "example": "Portón negro"
+          },
+          "principal": {
+            "type": "boolean",
+            "default": false
+          }
+        }
+      },
+      "ItemPedidoDto": {
+        "type": "object",
+        "properties": {
+          "productoId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "cantidad": {
+            "type": "number",
+            "example": 2,
+            "minimum": 1,
+            "maximum": 99
+          }
+        },
+        "required": [
+          "productoId",
+          "cantidad"
+        ]
+      },
+      "CrearPedidoDto": {
+        "type": "object",
+        "properties": {
+          "tiendaId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ItemPedidoDto"
+            }
+          },
+          "direccionId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Dirección guardada del cliente"
+          },
+          "direccionEntrega": {
+            "type": "string",
+            "description": "Dirección escrita a mano (si no se usa direccionId)"
+          },
+          "notas": {
+            "type": "string",
+            "example": "Sin cebolla"
+          }
+        },
+        "required": [
+          "tiendaId",
+          "items"
+        ]
+      },
+      "CambiarEstadoDto": {
+        "type": "object",
+        "properties": {
+          "estado": {
+            "type": "string",
+            "enum": [
+              "creado",
+              "confirmado",
+              "en_preparacion",
+              "listo",
+              "en_camino",
+              "entregado",
+              "cancelado"
+            ]
+          },
+          "detalle": {
+            "type": "string",
+            "description": "Motivo o comentario (se guarda en el historial)"
+          }
+        },
+        "required": [
+          "estado"
+        ]
+      },
+      "AsignarRepartidorDto": {
+        "type": "object",
+        "properties": {
+          "repartidorId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "repartidorId"
+        ]
+      },
+      "CrearIncidenciaDto": {
+        "type": "object",
+        "properties": {
+          "descripcion": {
+            "type": "string",
+            "example": "El cliente no responde en el domicilio"
+          }
+        },
+        "required": [
+          "descripcion"
+        ]
+      },
+      "ActualizarIncidenciaDto": {
+        "type": "object",
+        "properties": {
+          "descripcion": {
+            "type": "string",
+            "description": "Solo quien la reportó, mientras siga abierta"
+          },
+          "estado": {
+            "type": "string",
+            "enum": [
+              "abierta",
+              "resuelta"
+            ],
+            "description": "Vendedor dueño o admin"
+          },
+          "resolucion": {
+            "type": "string",
+            "description": "Cómo se resolvió (vendedor dueño o admin)"
+          }
+        }
+      },
+      "CrearResenaDto": {
+        "type": "object",
+        "properties": {
+          "pedidoId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Pedido entregado que se califica"
+          },
+          "calificacion": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 5,
+            "example": 5
+          },
+          "comentario": {
+            "type": "string",
+            "example": "Llegó a tiempo y calientito"
+          }
+        },
+        "required": [
+          "pedidoId",
+          "calificacion"
+        ]
+      },
+      "ActualizarResenaDto": {
+        "type": "object",
+        "properties": {
+          "calificacion": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 5
+          },
+          "comentario": {
+            "type": "string"
           }
         }
       }

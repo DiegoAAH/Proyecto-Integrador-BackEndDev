@@ -2,7 +2,7 @@
 
 Sistema de gestión y seguimiento de pedidos en tiempo real. Proyecto integrador de Angel Barbarin, Diego Valerio y Diego Alvarez.
 
-El backend es un **monolito modular orientado a eventos** construido con NestJS, PostgreSQL y Socket.IO, escrito en **JavaScript**.
+El backend es un **monolito modular orientado a eventos** (patrón MVC) construido con NestJS, PostgreSQL y Socket.IO, escrito en **JavaScript**.
 
 ## Requisitos
 
@@ -12,35 +12,95 @@ El backend es un **monolito modular orientado a eventos** construido con NestJS,
 ## Cómo correrlo en local
 
 ```bash
-cp .env.example .env
+cp .env.example .env         # en Windows PowerShell: Copy-Item .env.example .env
 docker compose up -d db      # levanta PostgreSQL
 npm install
+npm run seed                 # opcional: cuentas, tienda y un pedido de demostración
 npm run start:dev            # API en http://localhost:3000/api
 ```
 
-- Documentación interactiva (Swagger): http://localhost:3000/api/docs
+- Página de demostración (login, catálogo, pedidos y eventos en tiempo real): http://localhost:3000
+- Documentación interactiva (Swagger): http://localhost:3000/api/docs · contrato en [`docs/openapi.json`](docs/openapi.json)
 - Verificación rápida: `GET http://localhost:3000/api/health`
 
 Para levantar todo (API + base de datos) en contenedores: `docker compose up --build`.
+
+Cuentas de `npm run seed` (contraseña `Demo12345`): `cliente@trackorder.local`, `vendedor@trackorder.local`, `repartidor@trackorder.local`. El administrador se crea al arrancar con `ADMIN_EMAIL` / `ADMIN_PASSWORD`.
+
+### Variables opcionales
+
+| Variable | Para qué |
+|---|---|
+| `GOOGLE_CLIENT_ID` | Login con Google. Client ID OAuth 2.0 de tipo *Aplicación web* con `http://localhost:3000` en *Orígenes de JavaScript autorizados*. |
+| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Imágenes de productos en la nube. Sin ellas se guardan en `./uploads` (solo desarrollo). |
+| `DATABASE_URL`, `DB_SSL` | Conexión en la nube (Render, RDS). Tiene prioridad sobre `DB_HOST`, `DB_PORT`... |
+| `FX_API_URL` | API de tipo de cambio (por defecto Frankfurter, sin API key). |
+
+## Pruebas
+
+```bash
+npm test               # unitarias (src/**/*.spec.js), no necesitan base de datos
+npm run test:e2e       # integración (test/*.e2e-spec.js): levantan la API contra PostgreSQL
+npm run test:cov       # unitarias con cobertura
+```
+
+Las de integración usan la base `trackorder_test` (se borra al iniciar cada archivo). `docker compose` la crea sola con un volumen nuevo; si tu volumen ya existía, créala una vez:
+
+```bash
+docker compose exec db createdb -U trackorder trackorder_test
+```
+
+| Integrante | Unitarias | Integración |
+|---|---|---|
+| Angel Barbarin | `src/catalogo/catalogo.service.spec.js`, `src/archivos/almacenamiento.service.spec.js` | `test/catalogo.e2e-spec.js` |
+| Diego Valerio | `src/pedidos/maquina-estados.spec.js`, `src/pedidos/pedidos.service.spec.js`, `src/notificaciones/notificaciones.gateway.spec.js` | `test/pedidos.e2e-spec.js` |
+| Diego Alvarez | `src/direcciones/direcciones.service.spec.js`, `src/auth/google-auth.spec.js`, `src/divisas/divisas.service.spec.js` | `test/clientes.e2e-spec.js` |
+
+## CI/CD y despliegue
+
+- `.github/workflows/ci.yml`: en cada push y PR corre las pruebas unitarias y de integración (con un PostgreSQL de servicio), hace el build y construye la imagen Docker. En push a `main`, si todo pasa, dispara el deploy en Render.
+- `render.yaml`: blueprint de Render (API en Docker + PostgreSQL). Pasos: en Render, *New → Blueprint* con este repositorio; captura `ADMIN_*`, `GOOGLE_CLIENT_ID` y `CLOUDINARY_*`; copia el *Deploy Hook* del servicio y guárdalo en GitHub como secreto `RENDER_DEPLOY_HOOK_URL`.
 
 ## Estructura
 
 ```
 src/
-  main.js                 arranque, prefijo /api y Swagger
-  app.module.js           conexión a PostgreSQL y registro de módulos
-  common/                 decoradores, guardias, validación y utilidades compartidas
-docs/                     documentación del avance
+  main.js, configurar-app.js   arranque, prefijo /api, archivos estáticos y Swagger
+  app.module.js                conexión a PostgreSQL y registro de módulos
+  common/                      decoradores, guardias, validación y utilidades compartidas
+  auth/, usuarios/             registro, login (JWT y Google), roles y administración de cuentas
+  catalogo/                    tiendas y productos (incluye imagen del producto)
+  archivos/                    almacenamiento de archivos (Cloudinary o local)
+  direcciones/                 direcciones de entrega del cliente
+  pedidos/                     checkout, máquina de estados, repartidor, incidencias e historial
+  notificaciones/              gateway Socket.IO (namespace /tiempo-real)
+  divisas/                     tipo de cambio con la API externa Frankfurter
+  resenas/                     calificaciones de tiendas
+public/                        página de demostración
+scripts/seed.js                datos de demostración
+test/                          pruebas de integración y su configuración
+docs/                          reportes de avance y contrato OpenAPI
 ```
 
-Cada módulo de negocio vive en su propia carpeta dentro de `src/`:
+Cada módulo sigue MVC: la **entidad** TypeORM es el modelo, el **controlador** recibe la petición HTTP y valida el DTO, el **servicio** aplica las reglas de negocio y la respuesta JSON es la vista.
 
-| Módulo | Qué hace | Estado |
+| Módulo | Recursos y operaciones | Responsable |
 |---|---|---|
-| `auth`, `usuarios` | Registro, login con JWT, roles y administración de cuentas | Listo |
-| `catalogo` | Tiendas y productos | Listo |
-| `pedidos` | Checkout, máquina de estados, asignación de repartidor, incidencias e historial de eventos | Siguiente avance |
-| `notificaciones` | Canal en tiempo real (Socket.IO, namespace `/tiempo-real`) | Siguiente avance |
+| `auth`, `usuarios` | Registro, login JWT, login con Google, roles | Base común |
+| `catalogo`, `archivos` | Tiendas (CRUD), productos (CRUD), imagen en la nube | Angel Barbarin |
+| `pedidos`, `notificaciones` | Pedidos (crear, consultar, cambiar estado, asignar repartidor, cancelar), incidencias (CRUD), tiempo real | Diego Valerio |
+| `direcciones`, `resenas`, `divisas` | Direcciones (CRUD), reseñas (CRUD), API externa, Google, CI/CD | Diego Alvarez |
+
+### Tiempo real
+
+Conéctate con Socket.IO al namespace `/tiempo-real` mandando el JWT:
+
+```js
+const socket = io('http://localhost:3000/tiempo-real', { auth: { token: accessToken } });
+socket.on('pedido.estado_cambiado', (evento) => console.log(evento));
+```
+
+Eventos: `pedido.creado`, `pedido.estado_cambiado`, `pedido.asignado`, `pedido.incidencia`. Cada usuario solo recibe los de sus pedidos (cliente, vendedor dueño de la tienda, repartidor asignado y administradores). Si estuvo desconectado, `GET /api/pedidos/{id}/eventos` devuelve el historial completo.
 
 ## NestJS en JavaScript
 
@@ -52,7 +112,10 @@ Hay tres diferencias con los ejemplos de NestJS en TypeScript (la documentación
 - Los parámetros de una ruta se indican con `@Bind(Param('id'), Body(...), ...)` en lugar de decorar cada parámetro.
 - Cada body o query se valida con `validar(MiDto)` (`src/common/pipes/validar.js`), y en las entidades cada `@Column` lleva su `type`.
 
+NestJS 12 se publica como módulos ESM. Node los carga sin problema, pero Jest no; por eso `jest.config.js` pasa esos paquetes por un Babel mínimo (`test/config/babel-esm-jest.cjs`).
+
 ## Documentación
 
-- [Primer avance (PDF)](docs/TrackOrder_Primer_Avance.pdf) y su [versión en Markdown](docs/primer-avance.md): arquitectura, modelo de datos y API.
+- [Segundo avance (PDF)](docs/TrackOrder_Segundo_Avance.pdf): estado funcional, reparto del trabajo, matriz de requisitos y pruebas.
+- [Primer avance (PDF)](docs/TrackOrder_Primer_Avance.pdf) y su [versión en Markdown](docs/primer-avance.md): arquitectura, modelo de datos y API inicial.
 - [Contrato OpenAPI](docs/openapi.json), también navegable en `/api/docs` con la API corriendo.
