@@ -1,15 +1,18 @@
 import { Dependencies, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { getRepositoryToken } from '@nestjs/typeorm';
+import { In } from 'typeorm';
+import { AlmacenamientoService } from '../archivos/almacenamiento.service';
 import { Rol } from '../usuarios/rol.enum';
 import { Producto } from './producto.entity';
 import { Tienda } from './tienda.entity';
 
 @Injectable()
-@Dependencies(getRepositoryToken(Tienda), getRepositoryToken(Producto))
+@Dependencies(getRepositoryToken(Tienda), getRepositoryToken(Producto), AlmacenamientoService)
 export class CatalogoService {
-  constructor(tiendas, productos) {
+  constructor(tiendas, productos, almacenamiento) {
     this.tiendas = tiendas;
     this.productos = productos;
+    this.almacenamiento = almacenamiento;
   }
 
   // ---- Tiendas ----
@@ -29,6 +32,25 @@ export class CatalogoService {
     const tienda = await this.tiendas.findOneBy({ id });
     if (!tienda) throw new NotFoundException('Tienda no encontrada');
     return tienda;
+  }
+
+  /** Tiendas del usuario (activas e inactivas); el administrador ve todas. */
+  misTiendas(usuario) {
+    return this.tiendas.find({
+      where: usuario.rol === Rol.ADMIN ? {} : { propietarioId: usuario.id },
+      order: { nombre: 'ASC' },
+    });
+  }
+
+  async actualizarTienda(id, dto, usuario) {
+    const tienda = await this.verificarDueno(id, usuario);
+    Object.assign(tienda, dto);
+    return this.tiendas.save(tienda);
+  }
+
+  /** Baja lógica: la tienda deja de listarse y no acepta pedidos, pero conserva su historial. */
+  darDeBajaTienda(id, usuario) {
+    return this.actualizarTienda(id, { activa: false }, usuario);
   }
 
   /** IDs de las tiendas de un vendedor (lo usan pedidos y notificaciones). */
@@ -61,6 +83,11 @@ export class CatalogoService {
     return producto;
   }
 
+  /** Productos por id (sin importar si están disponibles); lo usa el checkout. */
+  buscarProductosPorIds(ids) {
+    return ids.length ? this.productos.findBy({ id: In(ids) }) : Promise.resolve([]);
+  }
+
   async crearProducto(tiendaId, dto, usuario) {
     await this.verificarDueno(tiendaId, usuario);
     return this.productos.save(this.productos.create({ ...dto, tiendaId }));
@@ -75,5 +102,14 @@ export class CatalogoService {
 
   async darDeBajaProducto(id, usuario) {
     return this.actualizarProducto(id, { disponible: false }, usuario);
+  }
+
+  /** Sube la imagen a la nube y guarda la URL en el producto. */
+  async subirImagenProducto(id, archivo, usuario) {
+    const producto = await this.buscarProducto(id);
+    await this.verificarDueno(producto.tiendaId, usuario);
+    const { url } = await this.almacenamiento.subirImagen(archivo);
+    producto.imagenUrl = url;
+    return this.productos.save(producto);
   }
 }
