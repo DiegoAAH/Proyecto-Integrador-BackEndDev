@@ -12,8 +12,16 @@ export class Usuario {
   @Column({ type: 'varchar', unique: true })
   email;
 
-  @Column({ name: 'password_hash', type: 'varchar', select: false })
+  /** Puede ser null en cuentas creadas con Google. */
+  @Column({ name: 'password_hash', type: 'varchar', nullable: true, select: false })
   passwordHash;
+
+  /** Identificador "sub" de Google para las cuentas que inician sesión con Google. */
+  @Column({ name: 'google_id', type: 'varchar', nullable: true, unique: true })
+  googleId;
+
+  @Column({ name: 'avatar_url', type: 'varchar', nullable: true })
+  avatarUrl;
 
   @Column({ type: 'enum', enum: Rol, default: Rol.CLIENTE })
   rol;

@@ -3,14 +3,16 @@ import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcryptjs';
 import { Rol } from '../usuarios/rol.enum';
 import { UsuariosService } from '../usuarios/usuarios.service';
+import { GoogleTokenVerifier } from './google-token.verifier';
 
 /** Contenido del JWT: { sub: id del usuario, email, rol }. */
 @Injectable()
-@Dependencies(UsuariosService, JwtService)
+@Dependencies(UsuariosService, JwtService, GoogleTokenVerifier)
 export class AuthService {
-  constructor(usuariosService, jwt) {
+  constructor(usuariosService, jwt, google) {
     this.usuariosService = usuariosService;
     this.jwt = jwt;
+    this.google = google;
   }
 
   /** El registro público siempre crea clientes; el administrador asigna los demás roles. */
@@ -21,9 +23,17 @@ export class AuthService {
 
   async login(dto) {
     const usuario = await this.usuariosService.buscarParaLogin(dto.email);
-    if (!usuario || !(await bcrypt.compare(dto.password, usuario.passwordHash))) {
+    if (!usuario?.passwordHash || !(await bcrypt.compare(dto.password, usuario.passwordHash))) {
       throw new UnauthorizedException('Credenciales inválidas');
     }
+    if (!usuario.activo) throw new ForbiddenException('La cuenta está desactivada');
+    return this.respuestaConToken(usuario);
+  }
+
+  /** Login con Google: el backend verifica el ID token y emite nuestro propio JWT. */
+  async loginConGoogle(dto) {
+    const perfil = await this.google.verificar(dto.idToken);
+    const usuario = await this.usuariosService.buscarOCrearConGoogle(perfil);
     if (!usuario.activo) throw new ForbiddenException('La cuenta está desactivada');
     return this.respuestaConToken(usuario);
   }
