@@ -1,0 +1,38 @@
+# Blueprint de Render: API en Docker + PostgreSQL administrado.
+# En Render: New > Blueprint > este repositorio. Los valores con sync: false se capturan en el panel.
+services:
+  - type: web
+    name: trackorder-api
+    runtime: docker
+    plan: free
+    autoDeploy: false # el deploy lo dispara GitHub Actions cuando pasan las pruebas
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: trackorder-db
+          property: connectionString
+      - key: DB_SYNC
+        value: "true"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 1h
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+
+databases:
+  - name: trackorder-db
+    plan: free
+    databaseName: trackorder
+    user: trackorder

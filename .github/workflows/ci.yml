@@ -1,0 +1,72 @@
+# CI/CD de TrackOrder
+# 1. test:   pruebas unitarias + integración contra PostgreSQL 16 y build con Babel.
+# 2. docker: construye la imagen de producción (verifica el Dockerfile).
+# 3. deploy: solo en push a main y si las dos anteriores pasan, dispara el deploy en Render
+#            (secreto RENDER_DEPLOY_HOOK_URL). Sin el secreto, el paso se omite.
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: trackorder
+          POSTGRES_PASSWORD: trackorder
+          POSTGRES_DB: trackorder_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U trackorder"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DB_HOST: localhost
+      DB_PORT: 5432
+      DB_USER: trackorder
+      DB_PASSWORD: trackorder
+      DB_NAME: trackorder_test
+      JWT_SECRET: secreto-ci
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Pruebas unitarias
+        run: npm test -- --coverage
+      - name: Pruebas de integración
+        run: npm run test:e2e
+      - name: Build
+        run: npm run build
+
+  docker:
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+      - name: Construir imagen
+        run: docker build -t trackorder-api:${{ github.sha }} .
+
+  deploy:
+    runs-on: ubuntu-latest
+    needs: [test, docker]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    steps:
+      - name: Disparar deploy en Render
+        env:
+          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -z "$RENDER_DEPLOY_HOOK_URL" ]; then
+            echo "::warning::Falta el secreto RENDER_DEPLOY_HOOK_URL; se omite el deploy."
+            exit 0
+          fi
+          curl -fsS -X POST "$RENDER_DEPLOY_HOOK_URL"
