@@ -17,9 +17,14 @@ services:
 
   api:
     build: .
-    env_file: .env
+    env_file:
+      - path: .env
+        required: false
     environment:
       DB_HOST: db
+      # La imagen trae NODE_ENV=production, que exige secretos reales y Cloudinary (src/config/validar-entorno.js).
+      # En local se queda en development salvo que lo cambies: NODE_ENV=production docker compose up
+      NODE_ENV: ${NODE_ENV:-development}
     ports:
       - "3000:3000"
     depends_on:

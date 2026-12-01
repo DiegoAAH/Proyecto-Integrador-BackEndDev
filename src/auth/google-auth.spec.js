@@ -36,6 +36,38 @@ describe('Login con Google (unitarias)', () => {
     });
   });
 
+  describe('GoogleTokenVerifier.diagnostico', () => {
+    test('sin client ID se declara deshabilitado (no real)', async () => {
+      await expect(new GoogleTokenVerifier(config({})).diagnostico({ verificar: true })).resolves.toMatchObject({
+        modo: 'deshabilitado',
+        real: false,
+      });
+    });
+
+    test('verificar=true descarga las llaves públicas de Google', async () => {
+      const verificador = new GoogleTokenVerifier(config({ GOOGLE_CLIENT_ID: 'mi-app' }));
+      verificador.cliente.getFederatedSignonCertsAsync = jest.fn().mockResolvedValue({ certs: { a: '...', b: '...' } });
+      await expect(verificador.diagnostico({ verificar: true })).resolves.toMatchObject({
+        modo: 'google',
+        real: true,
+        verificacion: { ok: true, detalle: '2 llaves públicas de Google' },
+      });
+    });
+
+    test('un login verificado queda registrado sin guardar el email completo', async () => {
+      const verificador = new GoogleTokenVerifier(config({ GOOGLE_CLIENT_ID: 'mi-app' }));
+      verificador.cliente.verifyIdToken = jest.fn().mockResolvedValue({
+        getPayload: () => ({ sub: '1', email: 'ana@gmail.com', email_verified: true, iss: 'https://accounts.google.com' }),
+      });
+      await verificador.verificar('tok');
+      expect(verificador.ultimaVerificacion).toEqual({
+        fecha: expect.any(String),
+        emisor: 'https://accounts.google.com',
+        dominio: 'gmail.com',
+      });
+    });
+  });
+
   describe('AuthService.loginConGoogle', () => {
     const jwt = { sign: jest.fn(() => 'jwt-propio') };
     const perfil = { googleId: '1', email: 'a@gmail.com', nombre: 'A' };

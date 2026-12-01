@@ -7,7 +7,13 @@ services:
     plan: free
     autoDeploy: false # el deploy lo dispara GitHub Actions cuando pasan las pruebas
     healthCheckPath: /api/health
+    # La imagen corre con NODE_ENV=production: si falta JWT_SECRET fuerte, ADMIN_PASSWORD propia
+    # o CLOUDINARY_*, la API no arranca y el log de Render dice qué falta (src/config/validar-entorno.js).
     envVars:
+      - key: TRUST_PROXY # Render pone un balanceador delante; la IP real se usa en el límite de login
+        value: "1"
+      - key: CORS_ORIGINS # orígenes del front separados por coma; vacío = cualquiera
+        sync: false
       - key: DATABASE_URL
         fromDatabase:
           name: trackorder-db

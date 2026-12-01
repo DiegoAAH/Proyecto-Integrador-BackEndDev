@@ -1,9 +1,12 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { EventEmitterModule } from '@nestjs/event-emitter';
+import { ThrottlerModule } from '@nestjs/throttler';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { ArchivosModule } from './archivos/archivos.module';
 import { AuthModule } from './auth/auth.module';
 import { CatalogoModule } from './catalogo/catalogo.module';
+import { validarEntorno } from './config/validar-entorno';
 import { DireccionesModule } from './direcciones/direcciones.module';
 import { DivisasModule } from './divisas/divisas.module';
 import { HealthController } from './health.controller';
@@ -37,9 +40,17 @@ export function opcionesBaseDeDatos(config) {
 
 @Module({
   imports: [
-    ConfigModule.forRoot({ isGlobal: true }),
+    ConfigModule.forRoot({ isGlobal: true, validate: validarEntorno }),
+    // Límite de peticiones; solo se aplica donde se usa ThrottlerGuard (login, registro y Google).
+    ThrottlerModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (config) => [
+        { ttl: 60_000, limit: Number(config.get('AUTH_RATE_LIMIT', 10)) },
+      ],
+    }),
     TypeOrmModule.forRootAsync({ inject: [ConfigService], useFactory: opcionesBaseDeDatos }),
     EventEmitterModule.forRoot(),
+    ArchivosModule,
     UsuariosModule,
     AuthModule,
     CatalogoModule,

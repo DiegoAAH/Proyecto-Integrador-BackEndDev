@@ -45,6 +45,29 @@ export class DivisasService {
     };
   }
 
+  /** Estado de la integración. Con verificar=true pide la tasa MXN→USD a Frankfurter (sin usar la caché). */
+  async diagnostico({ verificar = false } = {}) {
+    const base = { modo: 'frankfurter', real: true, url: this.baseUrl };
+    if (!verificar) return base;
+    const inicio = Date.now();
+    try {
+      const respuesta = await fetch(`${this.baseUrl}/latest?base=MXN&symbols=USD`, { signal: AbortSignal.timeout(5000) });
+      const cuerpo = await respuesta.json().catch(() => ({}));
+      const tasa = cuerpo?.rates?.USD;
+      return {
+        ...base,
+        verificacion: {
+          ok: respuesta.ok && typeof tasa === 'number',
+          http: respuesta.status,
+          ms: Date.now() - inicio,
+          detalle: typeof tasa === 'number' ? `1 MXN = ${tasa} USD (${cuerpo.date})` : null,
+        },
+      };
+    } catch (error) {
+      return { ...base, verificacion: { ok: false, ms: Date.now() - inicio, detalle: error.message } };
+    }
+  }
+
   async tasa(origen, destino) {
     const clave = `${origen}-${destino}`;
     const enCache = this.cache.get(clave);

@@ -87,6 +87,7 @@ export class IncidenciasService {
       }
       incidencia.descripcion = dto.descripcion;
     }
+    const estadoAnterior = incidencia.estado;
     if (dto.estado !== undefined || dto.resolucion !== undefined) {
       if (!puedeResolver) throw new ForbiddenException('Solo el vendedor o un administrador resuelven incidencias');
       if (dto.resolucion !== undefined) incidencia.resolucion = dto.resolucion;
@@ -96,7 +97,8 @@ export class IncidenciasService {
       }
     }
 
-    const seResolvio = dto.estado === EstadoIncidencia.RESUELTA;
+    // Solo el paso abierta → resuelta deja evento y avisa; repetir "resuelta" no duplica el historial.
+    const seResolvio = estadoAnterior !== EstadoIncidencia.RESUELTA && incidencia.estado === EstadoIncidencia.RESUELTA;
     const { guardada, evento } = await this.dataSource.transaction(async (manager) => {
       const guardada = await manager.save(incidencia);
       const evento = seResolvio

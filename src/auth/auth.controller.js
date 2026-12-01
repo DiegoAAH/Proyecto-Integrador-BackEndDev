@@ -1,6 +1,7 @@
-import { Bind, Body, Controller, Dependencies, Get, HttpCode, Post } from '@nestjs/common';
+import { Bind, Body, Controller, Dependencies, Get, HttpCode, Post, UseGuards } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { ApiBody, ApiTags } from '@nestjs/swagger';
+import { ApiBody, ApiTags, ApiTooManyRequestsResponse } from '@nestjs/swagger';
+import { SkipThrottle, ThrottlerGuard } from '@nestjs/throttler';
 import { validar } from '../common/pipes/validar';
 import { AuthService } from './auth.service';
 import { GoogleLoginDto } from './dto/google-login.dto';
@@ -9,6 +10,9 @@ import { RegistroDto } from './dto/registro.dto';
 
 @ApiTags('auth')
 @Controller('auth')
+// Frena ataques de fuerza bruta: AUTH_RATE_LIMIT intentos por minuto por IP (10 por defecto).
+@UseGuards(ThrottlerGuard)
+@ApiTooManyRequestsResponse({ description: 'Demasiados intentos; espera un minuto' })
 @Dependencies(AuthService, ConfigService)
 export class AuthController {
   constructor(authService, config) {
@@ -41,6 +45,7 @@ export class AuthController {
 
   /** El client ID es público; el front lo necesita para mostrar el botón de Google. */
   @Get('google/config')
+  @SkipThrottle()
   configuracionGoogle() {
     return { clientId: this.config.get('GOOGLE_CLIENT_ID') ?? null };
   }
