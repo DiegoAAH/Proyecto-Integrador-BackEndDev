@@ -15,6 +15,34 @@
         ]
       }
     },
+    "/api/health/integraciones": {
+      "get": {
+        "operationId": "HealthController_integraciones",
+        "parameters": [
+          {
+            "name": "verificar",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "salud"
+        ]
+      }
+    },
     "/api/usuarios/me": {
       "get": {
         "operationId": "UsuariosController_perfil",
@@ -124,6 +152,9 @@
         "responses": {
           "201": {
             "description": ""
+          },
+          "429": {
+            "description": "Demasiados intentos; espera un minuto"
           }
         },
         "tags": [
@@ -148,6 +179,9 @@
         "responses": {
           "200": {
             "description": ""
+          },
+          "429": {
+            "description": "Demasiados intentos; espera un minuto"
           }
         },
         "tags": [
@@ -172,6 +206,9 @@
         "responses": {
           "200": {
             "description": ""
+          },
+          "429": {
+            "description": "Demasiados intentos; espera un minuto"
           }
         },
         "tags": [
@@ -186,6 +223,9 @@
         "responses": {
           "200": {
             "description": ""
+          },
+          "429": {
+            "description": "Demasiados intentos; espera un minuto"
           }
         },
         "tags": [

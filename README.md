@@ -35,13 +35,30 @@ Cuentas de `npm run seed` (contraseña `Demo12345`): `cliente@trackorder.local`,
 | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Imágenes de productos en la nube. Sin ellas se guardan en `./uploads` (solo desarrollo). |
 | `DATABASE_URL`, `DB_SSL` | Conexión en la nube (Render, RDS). Tiene prioridad sobre `DB_HOST`, `DB_PORT`... |
 | `FX_API_URL` | API de tipo de cambio (por defecto Frankfurter, sin API key). |
+| `CORS_ORIGINS`, `AUTH_RATE_LIMIT`, `TRUST_PROXY` | Producción: orígenes permitidos, intentos de login por minuto (10) y proxy de confianza. Ver [Producción](#producción). |
+
+## Integraciones externas: verificadas vs. simuladas
+
+Detalle completo, configuración y evidencia en **[docs/integraciones.md](docs/integraciones.md)**.
+
+| Integración | Producción | Local sin credenciales | Pruebas automáticas (`test`, `test:e2e`) | Cómo verificarla contra el servicio real |
+|---|---|---|---|---|
+| Cloudinary | Real | Simulado: disco `./uploads` | Simulado (mocks / driver local) | `npm run verificar:integraciones` · `npm run test:integraciones` |
+| Google | Real | Deshabilitado (503) | Simulado (verificador falso) | Igual, con un ID token real (`--token`) |
+| Frankfurter | Real | Real | Simulado (sin red) | Igual (no requiere credenciales) |
+| PostgreSQL, Socket.IO | Real | Real | Real | `npm run test:e2e` |
+
+En un servidor corriendo, `GET /api/health/integraciones?verificar=true` (admin) llama a cada servicio en ese
+momento y responde `real: false` para lo que esté en modo local.
 
 ## Pruebas
 
 ```bash
-npm test               # unitarias (src/**/*.spec.js), no necesitan base de datos
-npm run test:e2e       # integración (test/*.e2e-spec.js): levantan la API contra PostgreSQL
-npm run test:cov       # unitarias con cobertura
+npm test                        # unitarias (src/**/*.spec.js), no necesitan base de datos
+npm run test:e2e                # integración (test/*.e2e-spec.js): levantan la API contra PostgreSQL
+npm run test:cov                # unitarias con cobertura
+npm run test:integraciones      # integración SIN mocks contra Cloudinary, Google y Frankfurter (credenciales en .env)
+npm run verificar:integraciones # evidencia de las integraciones reales, con reporte en docs/evidencias/
 ```
 
 Las de integración usan la base `trackorder_test` (se borra al iniciar cada archivo). `docker compose` la crea sola con un volumen nuevo; si tu volumen ya existía, créala una vez:
@@ -56,16 +73,45 @@ docker compose exec db createdb -U trackorder trackorder_test
 | Diego Valerio | `src/pedidos/maquina-estados.spec.js`, `src/pedidos/pedidos.service.spec.js`, `src/notificaciones/notificaciones.gateway.spec.js` | `test/pedidos.e2e-spec.js` |
 | Diego Alvarez | `src/direcciones/direcciones.service.spec.js`, `src/auth/google-auth.spec.js`, `src/divisas/divisas.service.spec.js` | `test/clientes.e2e-spec.js` |
 
+Pruebas agregadas para el cierre: `src/pedidos/incidencias.service.spec.js` y los casos de permisos, validación y reglas en `test/incidencias.e2e-spec.js` (incidencias); `src/config/validar-entorno.spec.js` y `test/salud.e2e-spec.js` (producción); `test/integraciones-reales.e2e-spec.js` (servicios reales).
+
 ## CI/CD y despliegue
 
-- `.github/workflows/ci.yml`: en cada push y PR corre las pruebas unitarias y de integración (con un PostgreSQL de servicio), hace el build y construye la imagen Docker. En push a `main`, si todo pasa, dispara el deploy en Render.
+- `.github/workflows/ci.yml`: en cada push y PR corre las pruebas unitarias y de integración (con un PostgreSQL de servicio), hace el build y construye la imagen Docker. En push a `main`, si todo pasa, dispara el deploy en Render. El job `integraciones` corre `npm run verificar:integraciones` con los secretos `CLOUDINARY_*` y `GOOGLE_CLIENT_ID` del repositorio y guarda el reporte como artefacto.
 - `render.yaml`: blueprint de Render (API en Docker + PostgreSQL). Pasos: en Render, *New → Blueprint* con este repositorio; captura `ADMIN_*`, `GOOGLE_CLIENT_ID` y `CLOUDINARY_*`; copia el *Deploy Hook* del servicio y guárdalo en GitHub como secreto `RENDER_DEPLOY_HOOK_URL`.
+
+## Producción
+
+La imagen Docker corre con `NODE_ENV=production`, y en ese modo la API **no arranca** si la configuración es insegura o incompleta (`src/config/validar-entorno.js`). El mensaje dice exactamente qué falta:
+
+- `JWT_SECRET` de al menos 32 caracteres y distinto al de ejemplo (Render lo genera).
+- `ADMIN_PASSWORD` distinta a la de ejemplo, base de datos definida y `DB_DROP_SCHEMA` apagado.
+- Cloudinary configurado: el disco de Render se borra en cada deploy y las imágenes se perderían. `ALLOW_LOCAL_STORAGE=true` lo permite solo con disco persistente.
+- En cualquier entorno: Cloudinary a medias, `STORAGE_DRIVER` inválido o `GOOGLE_CLIENT_ID` mal formado.
+
+Además:
+
+| Medida | Dónde |
+|---|---|
+| Cabeceras de seguridad (helmet), compatibles con el popup de Google | `src/configurar-app.js` |
+| CORS limitado a `CORS_ORIGINS` (sin definir: cualquiera, solo desarrollo) | `src/configurar-app.js` |
+| Límite de intentos en `/api/auth/login`, `/registro` y `/google` (`AUTH_RATE_LIMIT` por minuto e IP, 10 por defecto; 429 al excederlo) | `src/auth/auth.controller.js` |
+| IP real detrás del balanceador de Render (`TRUST_PROXY=1`) | `render.yaml` |
+| `GET /api/health` comprueba la base de datos y responde 503 si no hay conexión (lo usan Render y el `HEALTHCHECK` de Docker) | `src/health.controller.js` |
+| Cierre ordenado de conexiones al detener el contenedor | `enableShutdownHooks()` |
+| El contenedor corre con el usuario `node`, no como root | `Dockerfile` |
+
+Pendiente conocido: el esquema se crea con `DB_SYNC=true` (sincronización de TypeORM) en lugar de migraciones versionadas.
+
+Para la demostración final, ver el [guion](docs/demostracion-final.md).
 
 ## Estructura
 
 ```
 src/
-  main.js, configurar-app.js   arranque, prefijo /api, archivos estáticos y Swagger
+  main.js, configurar-app.js   arranque, prefijo /api, seguridad HTTP, archivos estáticos y Swagger
+  config/                      validación de variables de entorno al arrancar
+  health.controller.js         salud (/api/health) y estado de las integraciones
   app.module.js                conexión a PostgreSQL y registro de módulos
   common/                      decoradores, guardias, validación y utilidades compartidas
   auth/, usuarios/             registro, login (JWT y Google), roles y administración de cuentas
@@ -117,5 +163,7 @@ NestJS 12 se publica como módulos ESM. Node los carga sin problema, pero Jest n
 ## Documentación
 
 - [Segundo avance (PDF)](docs/TrackOrder_Segundo_Avance.pdf): estado funcional, reparto del trabajo, matriz de requisitos y pruebas.
+- [Integraciones externas](docs/integraciones.md): qué está verificado contra el servicio real, qué está simulado y cómo reproducirlo. Reportes en [`docs/evidencias/`](docs/evidencias/).
+- [Guion de la demostración final](docs/demostracion-final.md).
 - [Primer avance (PDF)](docs/TrackOrder_Primer_Avance.pdf) y su [versión en Markdown](docs/primer-avance.md): arquitectura, modelo de datos y API inicial.
 - [Contrato OpenAPI](docs/openapi.json), también navegable en `/api/docs` con la API corriendo.

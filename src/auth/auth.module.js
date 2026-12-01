@@ -22,6 +22,6 @@ import { JwtStrategy } from './jwt.strategy';
   ],
   controllers: [AuthController],
   providers: [AuthService, JwtStrategy, GoogleTokenVerifier],
-  exports: [AuthService],
+  exports: [AuthService, GoogleTokenVerifier],
 })
 export class AuthModule {}

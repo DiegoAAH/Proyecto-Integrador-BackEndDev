@@ -39,6 +39,53 @@ describe('AlmacenamientoService (unitarias)', () => {
     expect(resultado).toEqual({ url: 'https://res.cloudinary.com/demo/foto.png', referencia: 'trackorder/foto', driver: 'cloudinary' });
   });
 
+  test('registra la última subida real como evidencia', async () => {
+    jest.spyOn(global, 'fetch').mockResolvedValue(
+      new Response(JSON.stringify({ secure_url: 'https://res.cloudinary.com/demo/a.png', public_id: 'trackorder/a' })),
+    );
+    const servicio = new AlmacenamientoService(conCloudinary);
+    expect(servicio.ultimaSubida).toBeNull();
+    await servicio.subirImagen(imagen);
+    expect(servicio.ultimaSubida).toMatchObject({ referencia: 'trackorder/a', fecha: expect.any(String) });
+  });
+
+  test('eliminarImagen firma la petición a /image/destroy', async () => {
+    const fetch = jest.spyOn(global, 'fetch').mockResolvedValue(new Response('{"result":"ok"}'));
+    await expect(new AlmacenamientoService(conCloudinary).eliminarImagen('trackorder/a')).resolves.toMatchObject({ eliminado: true });
+    const [url, { body }] = fetch.mock.calls[0];
+    expect(url).toBe('https://api.cloudinary.com/v1_1/demo/image/destroy');
+    expect(body.get('public_id')).toBe('trackorder/a');
+    expect(body.get('signature')).toBe(
+      AlmacenamientoService.firmar({ public_id: 'trackorder/a', timestamp: body.get('timestamp') }, 's'),
+    );
+  });
+
+  describe('diagnostico', () => {
+    test('sin credenciales se declara local (no real) y no llama a la red', async () => {
+      const fetch = jest.spyOn(global, 'fetch');
+      await expect(new AlmacenamientoService(config({})).diagnostico({ verificar: true })).resolves.toMatchObject({
+        modo: 'local',
+        real: false,
+      });
+      expect(fetch).not.toHaveBeenCalled();
+    });
+
+    test('verificar=true llama a /ping con autenticación básica', async () => {
+      const fetch = jest.spyOn(global, 'fetch').mockResolvedValue(new Response('{"status":"ok"}'));
+      const r = await new AlmacenamientoService(conCloudinary).diagnostico({ verificar: true });
+      expect(r).toMatchObject({ modo: 'cloudinary', real: true, verificacion: { ok: true, http: 200 } });
+      const [url, opciones] = fetch.mock.calls[0];
+      expect(url).toBe('https://api.cloudinary.com/v1_1/demo/ping');
+      expect(opciones.headers.Authorization).toBe(`Basic ${Buffer.from('k:s').toString('base64')}`);
+    });
+
+    test('credenciales rechazadas → ok:false con el motivo, sin lanzar', async () => {
+      jest.spyOn(global, 'fetch').mockResolvedValue(new Response('{"error":{"message":"Invalid api_key"}}', { status: 401 }));
+      const r = await new AlmacenamientoService(conCloudinary).diagnostico({ verificar: true });
+      expect(r.verificacion).toMatchObject({ ok: false, http: 401, detalle: 'Invalid api_key' });
+    });
+  });
+
   test('si Cloudinary falla responde 502 sin exponer el error', async () => {
     jest.spyOn(global, 'fetch').mockResolvedValue(new Response('{"error":{"message":"Invalid Signature"}}', { status: 401 }));
     await expect(new AlmacenamientoService(conCloudinary).subirImagen(imagen)).rejects.toThrow(BadGatewayException);

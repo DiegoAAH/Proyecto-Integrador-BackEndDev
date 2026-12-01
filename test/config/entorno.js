@@ -20,6 +20,8 @@ const valores = {
   STORAGE_DRIVER: 'local',
   UPLOADS_DIR: join(tmpdir(), 'trackorder-uploads-test'),
   GOOGLE_CLIENT_ID: 'cliente-de-pruebas.apps.googleusercontent.com',
+  // Las pruebas registran muchos usuarios desde la misma IP.
+  AUTH_RATE_LIMIT: '100000',
 };
 for (const [clave, valor] of Object.entries(valores)) {
   if (process.env[clave] === undefined) process.env[clave] = valor;

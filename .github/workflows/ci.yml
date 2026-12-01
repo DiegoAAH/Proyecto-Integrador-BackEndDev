@@ -48,6 +48,33 @@ jobs:
       - name: Build
         run: npm run build
 
+  # Evidencia contra los servicios reales (Cloudinary, Google, Frankfurter) con los secretos del repo.
+  # Sin secretos los pasos salen como OMITIDO; nunca se marcan como verificados.
+  # El reporte queda como artefacto del run ("evidencia-integraciones").
+  integraciones:
+    runs-on: ubuntu-latest
+    needs: test
+    if: github.event_name != 'pull_request'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Verificar integraciones reales
+        env:
+          CLOUDINARY_CLOUD_NAME: ${{ secrets.CLOUDINARY_CLOUD_NAME }}
+          CLOUDINARY_API_KEY: ${{ secrets.CLOUDINARY_API_KEY }}
+          CLOUDINARY_API_SECRET: ${{ secrets.CLOUDINARY_API_SECRET }}
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+        run: npm run verificar:integraciones
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: evidencia-integraciones
+          path: docs/evidencias/
+
   docker:
     runs-on: ubuntu-latest
     needs: test
