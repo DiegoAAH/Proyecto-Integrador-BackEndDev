@@ -41,6 +41,7 @@ describe('validarEntorno (unitarias)', () => {
     [{ DATABASE_URL: undefined, DB_HOST: undefined }, /DATABASE_URL/],
     [{ ADMIN_PASSWORD: 'Admin12345' }, /ADMIN_PASSWORD/],
     [{ DB_DROP_SCHEMA: 'true' }, /DB_DROP_SCHEMA/],
+    [{ DB_SYNC: 'true' }, /DB_MIGRATE/],
     [{ CLOUDINARY_CLOUD_NAME: '', CLOUDINARY_API_KEY: '', CLOUDINARY_API_SECRET: '' }, /Cloudinary/],
   ])('en producción rechaza %p', (cambio, error) => {
     expect(() => validarEntorno({ ...PRODUCCION, ...cambio })).toThrow(error);

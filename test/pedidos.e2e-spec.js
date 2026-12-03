@@ -1,5 +1,5 @@
 /**
- * Integración del módulo de pedidos (responsable: Diego Valerio).
+ * Integración del módulo de pedidos (responsable: Diego Alvarez).
  * Checkout, máquina de estados, repartidor, incidencias, historial y notificaciones por socket.
  */
 import { crearApp, esperarEvento } from './utils/app';
@@ -86,7 +86,7 @@ describe('Pedidos (integración)', () => {
 
   // ---- Casos de prueba de la entrega (feature: cambio de estado del pedido) ----
   describe('máquina de estados: casos QA', () => {
-    test('CP-01 Happy path: creado → entregado, con historial y notificaciones en tiempo real', async () => {
+    test('CP-01 Happy path: de creado a entregado, con historial y notificaciones en tiempo real', async () => {
       const socketCliente = await api.socket(cliente);
       const socketVendedor = await api.socket(vendedor);
 
@@ -130,10 +130,10 @@ describe('Pedidos (integración)', () => {
       ]);
     });
 
-    test('CP-02 Error: transición fuera de la tabla (creado → entregado) responde 400', async () => {
+    test('CP-02 Error: transición fuera de la tabla (de creado a entregado) responde 400', async () => {
       const pedido = (await nuevoPedido().expect(201)).body;
       const res = await mover(vendedor, pedido.id, 'entregado').expect(400);
-      expect(res.body.message).toBe('Transición inválida: creado → entregado');
+      expect(res.body.message).toBe('Transición inválida de creado a entregado');
     });
 
     test('CP-03 Error: rol sin permiso responde 403 (cliente confirma, vendedor ajeno, repartidor no asignado)', async () => {

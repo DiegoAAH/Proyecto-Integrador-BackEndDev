@@ -14,7 +14,7 @@ describe('Máquina de estados del pedido', () => {
 
   test('saltarse estados o regresar es una transición inválida (400)', () => {
     expect(() => validarTransicion(E.CREADO, E.ENTREGADO, Rol.VENDEDOR)).toThrow(BadRequestException);
-    expect(() => validarTransicion(E.LISTO, E.CONFIRMADO, Rol.VENDEDOR)).toThrow('Transición inválida: listo → confirmado');
+    expect(() => validarTransicion(E.LISTO, E.CONFIRMADO, Rol.VENDEDOR)).toThrow('Transición inválida de listo a confirmado');
     expect(() => validarTransicion(E.CREADO, E.CREADO, Rol.VENDEDOR)).toThrow(BadRequestException);
     expect(() => validarTransicion(E.CREADO, 'volando', Rol.ADMIN)).toThrow('Estado desconocido: volando');
   });

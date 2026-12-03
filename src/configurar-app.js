@@ -41,7 +41,7 @@ export function configurarApp(app) {
   const config = new DocumentBuilder()
     .setTitle('TrackOrder API')
     .setDescription('API REST de gestión y seguimiento de pedidos en tiempo real')
-    .setVersion('0.2.0')
+    .setVersion('1.0.0')
     .addBearerAuth()
     .build();
   const documento = SwaggerModule.createDocument(app, config);

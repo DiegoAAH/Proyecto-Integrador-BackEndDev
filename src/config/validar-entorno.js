@@ -7,7 +7,8 @@
  * - En cualquier entorno: configuración incompleta de Cloudinary, STORAGE_DRIVER inválido o
  *   forzado a "cloudinary" sin credenciales, y GOOGLE_CLIENT_ID con formato incorrecto.
  * - En producción (NODE_ENV=production) además: JWT_SECRET fuerte, base de datos definida,
- *   contraseña del administrador distinta a la de ejemplo y almacenamiento en la nube.
+ *   contraseña del administrador distinta a la de ejemplo, migraciones en lugar de DB_SYNC y
+ *   almacenamiento en la nube.
  */
 const SECRETOS_DE_EJEMPLO = ['cambia-este-secreto', 'secreto', 'secret', 'changeme'];
 const PASSWORDS_DE_EJEMPLO = ['Admin12345', 'admin', 'password'];
@@ -47,6 +48,9 @@ export function validarEntorno(env) {
     }
     if (!vacio(env.ADMIN_PASSWORD) && PASSWORDS_DE_EJEMPLO.includes(env.ADMIN_PASSWORD)) {
       errores.push('ADMIN_PASSWORD no puede ser la contraseña de ejemplo');
+    }
+    if (env.DB_SYNC === 'true') {
+      errores.push('DB_SYNC=true puede alterar o borrar columnas en producción; usa DB_MIGRATE=true (migraciones)');
     }
     if (env.DB_DROP_SCHEMA === 'true') {
       errores.push('DB_DROP_SCHEMA=true borra la base al arrancar; nunca lo uses en producción');

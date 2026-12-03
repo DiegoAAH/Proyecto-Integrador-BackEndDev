@@ -7,6 +7,7 @@ import { ArchivosModule } from './archivos/archivos.module';
 import { AuthModule } from './auth/auth.module';
 import { CatalogoModule } from './catalogo/catalogo.module';
 import { validarEntorno } from './config/validar-entorno';
+import { MIGRACIONES } from './database/migraciones';
 import { DireccionesModule } from './direcciones/direcciones.module';
 import { DivisasModule } from './divisas/divisas.module';
 import { HealthController } from './health.controller';
@@ -32,7 +33,12 @@ export function opcionesBaseDeDatos(config) {
     ...conexion,
     ssl: config.get('DB_SSL') === 'true' ? { rejectUnauthorized: false } : false,
     autoLoadEntities: true,
+    // Desarrollo y pruebas: DB_SYNC=true crea las tablas desde las entidades.
+    // Producción: DB_MIGRATE=true aplica src/database/migraciones al arrancar.
     synchronize: config.get('DB_SYNC') === 'true',
+    migrations: MIGRACIONES,
+    migrationsRun: config.get('DB_MIGRATE') === 'true',
+    migrationsTransactionMode: 'each',
     // Solo en pruebas de integración: borra el esquema al arrancar para empezar limpio.
     dropSchema: config.get('DB_DROP_SCHEMA') === 'true',
   };

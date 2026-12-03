@@ -1,6 +1,6 @@
 # TrackOrder
 
-Sistema de gestión y seguimiento de pedidos en tiempo real. Proyecto integrador de Angel Barbarin, Diego Valerio y Diego Alvarez.
+Sistema de gestión y seguimiento de pedidos en tiempo real. Proyecto integrador de Angel Barbarin y Diego Alvarez (Tecnologías de desarrollo en el servidor, ITESO).
 
 El backend es un **monolito modular orientado a eventos** (patrón MVC) construido con NestJS, PostgreSQL y Socket.IO, escrito en **JavaScript**.
 
@@ -15,6 +15,7 @@ El backend es un **monolito modular orientado a eventos** (patrón MVC) construi
 cp .env.example .env         # en Windows PowerShell: Copy-Item .env.example .env
 docker compose up -d db      # levanta PostgreSQL
 npm install
+npm run db:migrar            # crea las tablas con las migraciones (o DB_SYNC=true en desarrollo)
 npm run seed                 # opcional: cuentas, tienda y un pedido de demostración
 npm run start:dev            # API en http://localhost:3000/api
 ```
@@ -67,13 +68,12 @@ Las de integración usan la base `trackorder_test` (se borra al iniciar cada arc
 docker compose exec db createdb -U trackorder trackorder_test
 ```
 
+Las pruebas están repartidas según el módulo de cada integrante (ver la tabla de módulos más abajo):
+
 | Integrante | Unitarias | Integración |
 |---|---|---|
-| Angel Barbarin | `src/catalogo/catalogo.service.spec.js`, `src/archivos/almacenamiento.service.spec.js` | `test/catalogo.e2e-spec.js` |
-| Diego Valerio | `src/pedidos/maquina-estados.spec.js`, `src/pedidos/pedidos.service.spec.js`, `src/notificaciones/notificaciones.gateway.spec.js` | `test/pedidos.e2e-spec.js` |
-| Diego Alvarez | `src/direcciones/direcciones.service.spec.js`, `src/auth/google-auth.spec.js`, `src/divisas/divisas.service.spec.js` | `test/clientes.e2e-spec.js` |
-
-Pruebas agregadas para el cierre: `src/pedidos/incidencias.service.spec.js` y los casos de permisos, validación y reglas en `test/incidencias.e2e-spec.js` (incidencias); `src/config/validar-entorno.spec.js` y `test/salud.e2e-spec.js` (producción); `test/integraciones-reales.e2e-spec.js` (servicios reales).
+| Angel Barbarin | `src/catalogo/catalogo.service.spec.js`, `src/archivos/almacenamiento.service.spec.js`, `src/notificaciones/notificaciones.gateway.spec.js`, `src/pedidos/incidencias.service.spec.js`, `src/config/validar-entorno.spec.js` | `test/catalogo.e2e-spec.js`, `test/incidencias.e2e-spec.js`, `test/salud.e2e-spec.js`, `test/integraciones-reales.e2e-spec.js` |
+| Diego Alvarez | `src/pedidos/maquina-estados.spec.js`, `src/pedidos/pedidos.service.spec.js`, `src/direcciones/direcciones.service.spec.js`, `src/resenas/resenas.service.spec.js`, `src/auth/google-auth.spec.js`, `src/divisas/divisas.service.spec.js` | `test/pedidos.e2e-spec.js`, `test/clientes.e2e-spec.js`, `test/migraciones.e2e-spec.js` |
 
 ## CI/CD y despliegue
 
@@ -101,7 +101,17 @@ Además:
 | Cierre ordenado de conexiones al detener el contenedor | `enableShutdownHooks()` |
 | El contenedor corre con el usuario `node`, no como root | `Dockerfile` |
 
-Pendiente conocido: el esquema se crea con `DB_SYNC=true` (sincronización de TypeORM) en lugar de migraciones versionadas.
+### Base de datos y migraciones
+
+El esquema de producción se crea con migraciones versionadas en `src/database/migraciones/` (TypeORM). En Render, `DB_MIGRATE=true` las aplica al arrancar, y con `NODE_ENV=production` la API no arranca si `DB_SYNC=true`. En desarrollo y en las pruebas se puede seguir usando `DB_SYNC=true`, pero no mezcles los dos modos en la misma base.
+
+```bash
+npm run db:migrar                 # aplica las migraciones pendientes
+npm run db:revertir               # deshace la última
+npm run db:generar -- <nombre>    # genera una migración con la diferencia entre entidades y migraciones
+```
+
+`db:generar` trabaja sobre una base desechable (`trackorder_migraciones`); créala una vez con `docker compose exec db createdb -U trackorder trackorder_migraciones`. `test/migraciones.e2e-spec.js` comprueba que las migraciones dejan el esquema idéntico a las entidades y que se pueden revertir.
 
 Para la demostración final, ver el [guion](docs/demostracion-final.md).
 
@@ -113,6 +123,7 @@ src/
   config/                      validación de variables de entorno al arrancar
   health.controller.js         salud (/api/health) y estado de las integraciones
   app.module.js                conexión a PostgreSQL y registro de módulos
+  database/                    lista de entidades, DataSource y migraciones
   common/                      decoradores, guardias, validación y utilidades compartidas
   auth/, usuarios/             registro, login (JWT y Google), roles y administración de cuentas
   catalogo/                    tiendas y productos (incluye imagen del producto)
@@ -123,7 +134,7 @@ src/
   divisas/                     tipo de cambio con la API externa Frankfurter
   resenas/                     calificaciones de tiendas
 public/                        página de demostración
-scripts/seed.js                datos de demostración
+scripts/                       seed, migraciones y verificación de integraciones
 test/                          pruebas de integración y su configuración
 docs/                          reportes de avance y contrato OpenAPI
 ```
@@ -134,8 +145,11 @@ Cada módulo sigue MVC: la **entidad** TypeORM es el modelo, el **controlador** 
 |---|---|---|
 | `auth`, `usuarios` | Registro, login JWT, login con Google, roles | Base común |
 | `catalogo`, `archivos` | Tiendas (CRUD), productos (CRUD), imagen en la nube | Angel Barbarin |
-| `pedidos`, `notificaciones` | Pedidos (crear, consultar, cambiar estado, asignar repartidor, cancelar), incidencias (CRUD), tiempo real | Diego Valerio |
+| `pedidos` (incidencias), `notificaciones` | Incidencias (CRUD), tiempo real con Socket.IO | Angel Barbarin |
+| `pedidos` | Pedidos (crear, consultar, cambiar estado, asignar repartidor, cancelar) e historial | Diego Alvarez |
 | `direcciones`, `resenas`, `divisas` | Direcciones (CRUD), reseñas (CRUD), API externa, Google, CI/CD | Diego Alvarez |
+
+El equipo empezó con tres integrantes. Cuando uno dio de baja la materia, su parte (pedidos e incidencias) se repartió entre los dos.
 
 ### Tiempo real
 
