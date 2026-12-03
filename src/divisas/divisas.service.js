@@ -83,7 +83,7 @@ export class DivisasService {
       throw new BadGatewayException('El servicio de tipo de cambio no está disponible');
     }
     if (respuesta.status === 404 || respuesta.status === 422) {
-      throw new BadRequestException(`Moneda no soportada: ${origen} → ${destino}`);
+      throw new BadRequestException(`Moneda no soportada: de ${origen} a ${destino}`);
     }
     if (!respuesta.ok) throw new BadGatewayException('El servicio de tipo de cambio no está disponible');
 

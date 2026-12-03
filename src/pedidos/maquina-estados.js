@@ -50,7 +50,7 @@ export function validarTransicion(actual, nuevo, rol) {
   }
   const roles = TRANSICIONES[actual]?.[nuevo];
   if (!roles) {
-    throw new BadRequestException(`Transición inválida: ${actual} → ${nuevo}`);
+    throw new BadRequestException(`Transición inválida de ${actual} a ${nuevo}`);
   }
   if (!roles.includes(rol)) {
     throw new ForbiddenException(`El rol ${rol} no puede mover un pedido de ${actual} a ${nuevo}`);

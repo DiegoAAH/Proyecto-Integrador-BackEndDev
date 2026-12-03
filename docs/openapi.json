@@ -1359,7 +1359,7 @@
   "info": {
     "title": "TrackOrder API",
     "description": "API REST de gestión y seguimiento de pedidos en tiempo real",
-    "version": "0.2.0",
+    "version": "1.0.0",
     "contact": {}
   },
   "tags": [],

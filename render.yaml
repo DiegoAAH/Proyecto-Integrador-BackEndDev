@@ -18,7 +18,7 @@ services:
         fromDatabase:
           name: trackorder-db
           property: connectionString
-      - key: DB_SYNC
+      - key: DB_MIGRATE # aplica src/database/migraciones al arrancar (DB_SYNC no se usa en producción)
         value: "true"
       - key: JWT_SECRET
         generateValue: true
