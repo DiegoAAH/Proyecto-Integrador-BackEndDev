@@ -113,8 +113,6 @@ npm run db:generar -- <nombre>    # genera una migración con la diferencia entr
 
 `db:generar` trabaja sobre una base desechable (`trackorder_migraciones`); créala una vez con `docker compose exec db createdb -U trackorder trackorder_migraciones`. `test/migraciones.e2e-spec.js` comprueba que las migraciones dejan el esquema idéntico a las entidades y que se pueden revertir.
 
-Para la demostración final, ver el [guion](docs/demostracion-final.md).
-
 ## Estructura
 
 ```
@@ -178,6 +176,5 @@ NestJS 12 se publica como módulos ESM. Node los carga sin problema, pero Jest n
 
 - [Segundo avance (PDF)](docs/TrackOrder_Segundo_Avance.pdf): estado funcional, reparto del trabajo, matriz de requisitos y pruebas.
 - [Integraciones externas](docs/integraciones.md): qué está verificado contra el servicio real, qué está simulado y cómo reproducirlo. Reportes en [`docs/evidencias/`](docs/evidencias/).
-- [Guion de la demostración final](docs/demostracion-final.md).
 - [Primer avance (PDF)](docs/TrackOrder_Primer_Avance.pdf) y su [versión en Markdown](docs/primer-avance.md): arquitectura, modelo de datos y API inicial.
 - [Contrato OpenAPI](docs/openapi.json), también navegable en `/api/docs` con la API corriendo.
